@@ -7,11 +7,17 @@ import * as util from "./util.js";
 ///////////////////////////
 ////     base type     ////
 ///////////////////////////
+export type $ZodMessage = string | { key: string; values?: object };
+
+export function resolveMessage(msg: $ZodMessage): string {
+  return typeof msg === "string" ? msg : msg.key;
+}
+
 export interface $ZodIssueBase {
   readonly code?: string;
   readonly input?: unknown;
   readonly path: PropertyKey[];
-  readonly message: string;
+  readonly message: $ZodMessage;
 }
 
 ////////////////////////////////
@@ -210,7 +216,7 @@ export type $ZodRawIssue<T extends $ZodIssueBase = $ZodIssue> = $ZodInternalIssu
 
 export interface $ZodErrorMap<T extends $ZodIssueBase = $ZodIssue> {
   // biome-ignore lint:
-  (issue: $ZodRawIssue<T>): { message: string } | string | undefined | null;
+  (issue: $ZodRawIssue<T>): { message: $ZodMessage } | $ZodMessage | undefined | null;
 }
 
 ////////////////////////    ERROR CLASS   ////////////////////////
@@ -262,7 +268,10 @@ type _FlattenedError<T, U = string> = {
 
 export function flattenError<T>(error: $ZodError<T>): _FlattenedError<T>;
 export function flattenError<T, U>(error: $ZodError<T>, mapper?: (issue: $ZodIssue) => U): _FlattenedError<T, U>;
-export function flattenError<T, U>(error: $ZodError<T>, mapper = (issue: $ZodIssue) => issue.message as U) {
+export function flattenError<T, U>(
+  error: $ZodError<T>,
+  mapper = (issue: $ZodIssue) => resolveMessage(issue.message) as unknown as U
+) {
   const fieldErrors: Record<PropertyKey, any> = {};
   const formErrors: U[] = [];
   for (const sub of error.issues) {
@@ -290,7 +299,10 @@ export type $ZodFormattedError<T, U = string> = {
 
 export function formatError<T>(error: $ZodError<T>): $ZodFormattedError<T>;
 export function formatError<T, U>(error: $ZodError<T>, mapper?: (issue: $ZodIssue) => U): $ZodFormattedError<T, U>;
-export function formatError<T, U>(error: $ZodError<T>, mapper = (issue: $ZodIssue) => issue.message as U) {
+export function formatError<T, U>(
+  error: $ZodError<T>,
+  mapper = (issue: $ZodIssue) => resolveMessage(issue.message) as unknown as U
+) {
   const fieldErrors: $ZodFormattedError<T> = { _errors: [] } as any;
   const processError = (error: { issues: $ZodIssue[] }, path: PropertyKey[] = []) => {
     for (const issue of error.issues) {
@@ -344,7 +356,10 @@ export type $ZodErrorTree<T, U = string> = T extends util.Primitive
 
 export function treeifyError<T>(error: $ZodError<T>): $ZodErrorTree<T>;
 export function treeifyError<T, U>(error: $ZodError<T>, mapper?: (issue: $ZodIssue) => U): $ZodErrorTree<T, U>;
-export function treeifyError<T, U>(error: $ZodError<T>, mapper = (issue: $ZodIssue) => issue.message as U) {
+export function treeifyError<T, U>(
+  error: $ZodError<T>,
+  mapper = (issue: $ZodIssue) => resolveMessage(issue.message) as unknown as U
+) {
   const result: $ZodErrorTree<T, U> = { errors: [] } as any;
   const processError = (error: { issues: $ZodIssue[] }, path: PropertyKey[] = []) => {
     for (const issue of error.issues) {
@@ -439,17 +454,12 @@ export function toDotPath(_path: readonly (string | number | symbol | StandardSc
   return segs.join("");
 }
 
-export function prettifyError(error: StandardSchemaV1.FailureResult): string {
+export function prettifyError(error: $ZodError | StandardSchemaV1.FailureResult): string {
   const lines: string[] = [];
-  // sort by path length
   const issues = [...error.issues].sort((a, b) => (a.path ?? []).length - (b.path ?? []).length);
-
-  // Process each issue
   for (const issue of issues) {
-    lines.push(`✖ ${issue.message}`);
+    lines.push(`✖ ${resolveMessage(issue.message as $ZodMessage)}`);
     if (issue.path?.length) lines.push(`  → at ${toDotPath(issue.path)}`);
   }
-
-  // Convert Map to formatted string
   return lines.join("\n");
 }

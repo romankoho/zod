@@ -842,8 +842,13 @@ export function prefixIssues(path: PropertyKey, issues: errors.$ZodRawIssue[]): 
   });
 }
 
-export function unwrapMessage(message: string | { message: string } | undefined | null): string | undefined {
-  return typeof message === "string" ? message : message?.message;
+export function unwrapMessage(
+  message: errors.$ZodMessage | { message: errors.$ZodMessage } | undefined | null
+): errors.$ZodMessage | undefined {
+  if (message === undefined || message === null) return undefined;
+  if (typeof message === "string") return message;
+  if ("key" in message) return message as { key: string; values?: object };
+  return (message as { message: errors.$ZodMessage }).message;
 }
 
 export function finalizeIssue(

@@ -73,6 +73,7 @@ export type {
   $ZodFormattedError as ZodFormattedError,
   /** @deprecated Use `z.core.$ZodErrorMap` instead. */
   $ZodErrorMap as ZodErrorMap,
+  $ZodMessage as ZodMessage,
 } from "../core/index.js";
 
 /** @deprecated Use `z.core.$ZodRawIssue` instead. */

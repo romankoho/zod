@@ -81,7 +81,7 @@ test(".flatten()", () => {
 test("custom .flatten()", () => {
   type ErrorType = { message: string; code: number };
   const flattened = parsed.error!.flatten((iss) => ({
-    message: iss.message,
+    message: z.core.resolveMessage(iss.message),
     code: 1234,
   }));
   expectTypeOf(flattened).toMatchTypeOf<{
@@ -164,7 +164,7 @@ test(".format()", () => {
 test("custom .format()", () => {
   type ErrorType = { message: string; code: number };
   const formatted = parsed.error!.format((iss) => ({
-    message: iss.message,
+    message: z.core.resolveMessage(iss.message),
     code: 1234,
   }));
   expectTypeOf(formatted).toMatchTypeOf<{
@@ -258,7 +258,9 @@ test("all errors", () => {
     }
   `);
 
-  expect(z.core.flattenError(r2.error!, (iss) => iss.message.toUpperCase())).toMatchInlineSnapshot(`
+  expect(
+    z.core.flattenError(r2.error!, (iss) => z.core.resolveMessage(iss.message).toUpperCase())
+  ).toMatchInlineSnapshot(`
     {
       "fieldErrors": {
         "a": [
@@ -302,7 +304,7 @@ test("all errors", () => {
   `);
 
   // Test mapping
-  const f1 = z.core.flattenError(r2.error!, (i: z.ZodIssue) => i.message.length);
+  const f1 = z.core.flattenError(r2.error!, (i: z.ZodIssue) => z.core.resolveMessage(i.message).length);
   expect(f1).toMatchInlineSnapshot(`
     {
       "fieldErrors": {
